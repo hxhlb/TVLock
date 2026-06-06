@@ -3,6 +3,9 @@
 #import <UIKit/UIWindow+Private.h>
 #import "Tweak.h"
 #import "TVLock.h"
+#if TVLOCK_SINGLELIB
+#import "TVLockSettingsShortcut.h"
+#endif
 #import "Globals.h"
 
 //	=============================== Globals ===============================
@@ -86,18 +89,6 @@ static void PrefsChangeCallback(CFNotificationCenterRef center, void *observer, 
 
 //	=========================== Hooks ===========================
 
-%group allVersionHooks
-	%hook SpringBoard
-		//	Called when springboard is finished launching
-		-(void)applicationDidFinishLaunching:(id)application {
-			%orig;
-
-			tvLock = [[TVLock alloc] init];
-		}
-	%end
-%end
-
-
 %group under16hooks
 	%hook SBBacklightController
 		-(void)_animateBacklightToFactor:(float)arg1 duration:(double)arg2 source:(long long)arg3 silently:(BOOL)arg4 completion:(id)arg5 {
@@ -166,6 +157,9 @@ static void PrefsChangeCallback(CFNotificationCenterRef center, void *observer, 
 //	=========================== Constructor ===========================
 
 %ctor {
+	if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"])
+		return;
+
 	InitPrefs();
 	UpdatePrefs();
 
@@ -178,8 +172,6 @@ static void PrefsChangeCallback(CFNotificationCenterRef center, void *observer, 
 		0
 	);
 
-	%init(allVersionHooks);
-
 	NSOperatingSystemVersion systemVersion = [NSProcessInfo processInfo].operatingSystemVersion;
 	if (systemVersion.majorVersion >= 16) {
 		%init(iOS16hooks);
@@ -187,4 +179,17 @@ static void PrefsChangeCallback(CFNotificationCenterRef center, void *observer, 
 	else {
 		%init(under16hooks);
 	}
+
+#if TVLOCK_SINGLELIB
+	dispatch_async(dispatch_get_main_queue(), ^{
+		if (!tvLock)
+			tvLock = [[TVLock alloc] init];
+		[TVLockSettingsShortcut install];
+	});
+#else
+	dispatch_async(dispatch_get_main_queue(), ^{
+		if (!tvLock)
+			tvLock = [[TVLock alloc] init];
+	});
+#endif
 }

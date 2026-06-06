@@ -1,8 +1,5 @@
 
 
-extern UIImage* _UICreateScreenUIImage();
-
-
 @interface SBBacklightController : NSObject
 	@property (nonatomic,readonly) BOOL screenIsOn;
 	@property (nonatomic,readonly) BOOL screenIsDim;

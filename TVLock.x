@@ -1,4 +1,5 @@
 #import "TVLock.h"
+#import <dlfcn.h>
 
 @implementation TVLock
 	-(id)init {
@@ -64,9 +65,16 @@
 	}
 
 	-(UIImage*)getScreenshot {
-		// This is stupid and took too long to figure out. _UICreateScreenUIImage returns
-		// a UIImage but doesn't give ownership to ARC, so it is done manually.
-		CFTypeRef ref = (__bridge CFTypeRef)_UICreateScreenUIImage();
+		typedef UIImage *(*TVLCreateScreenImageFunction)(void);
+		static TVLCreateScreenImageFunction createScreenImage;
+		static dispatch_once_t onceToken;
+		dispatch_once(&onceToken, ^{
+			createScreenImage = (TVLCreateScreenImageFunction)dlsym(RTLD_DEFAULT, "_UICreateScreenUIImage");
+		});
+		if (!createScreenImage)
+			return nil;
+
+		CFTypeRef ref = (__bridge CFTypeRef)createScreenImage();
 		UIImage *img = (__bridge_transfer UIImage*)ref;
 		return img;
 	}
